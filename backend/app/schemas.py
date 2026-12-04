@@ -364,7 +364,7 @@ class EnquiryUpdate(BaseModel):
 class EnquiryConfirm(BaseModel):
     full_name: str = Field(min_length=1)
     email: str = Field(min_length=3)
-    phone: str = Field(min_length=5)
+    phone: Optional[str] = None  # the new website's form does not ask for one
     company_id: Optional[UUID] = None
     job_title: Optional[str] = None
     priority: LeadPriority = "warm"
@@ -374,7 +374,10 @@ class EnquiryConfirm(BaseModel):
 class EnquiryRead(_ReadUpdated):
     name: str
     email: str
-    phone: str
+    phone: Optional[str]
+    company: Optional[str] = None
+    team_size: Optional[str] = None
+    message: Optional[str] = None
     topic: Optional[str]
     page: Optional[str]
     meta: dict

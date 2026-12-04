@@ -68,7 +68,7 @@ export default function Enquiries() {
   const counts = useMemo(() => Object.fromEntries(TABS.map((t) => [t.key, rows.filter(t.match).length])), [rows])
   const filtered = useMemo(() => {
     const current = TABS.find((t) => t.key === tab) ?? TABS[4]
-    return rows.filter((e) => current.match(e) && matches(query, e.name, e.email, e.phone, e.topic, e.page))
+    return rows.filter((e) => current.match(e) && matches(query, e.name, e.company, e.email, e.phone, e.topic, e.page, e.message))
   }, [rows, tab, query])
 
   const columns = [
@@ -79,9 +79,19 @@ export default function Enquiries() {
       sortValue: (e) => new Date(e.created_at).getTime(),
       render: (e) => <span className="text-ink-2">{relativeTime(e.created_at)}</span>,
     },
-    { key: 'name', header: 'Name / firm', width: '19%', render: (e) => <span className="text-ink">{e.name}</span> },
+    {
+      key: 'name',
+      header: 'Name / firm',
+      width: '19%',
+      render: (e) => (
+        <span className="text-ink">
+          {e.name}
+          {e.company && <span className="block truncate text-xs text-ink-3">{e.company}</span>}
+        </span>
+      ),
+    },
     { key: 'email', header: 'Email', width: '19%', render: (e) => <span className="text-ink-2">{e.email}</span> },
-    { key: 'phone', header: 'Phone', width: '13%', mono: true },
+    { key: 'phone', header: 'Phone', width: '13%', mono: true, render: (e) => e.phone ?? <span className="text-ink-3">—</span> },
     { key: 'topic', header: 'Clicked', width: '20%', render: (e) => e.topic ?? <span className="text-ink-3">—</span> },
     { key: 'page', header: 'Page', width: '7%', mono: true, render: (e) => <span className="text-ink-3">{e.page ?? '—'}</span> },
     {
@@ -129,11 +139,13 @@ export default function Enquiries() {
       enquiryId: selected.id,
       full_name: selected.name,
       email: selected.email,
-      phone: selected.phone,
+      phone: selected.phone ?? '',
       company_id: '',
       job_title: '',
       priority: 'warm',
-      description: selected.topic ?? '',
+      description: [selected.company, selected.team_size && `team of ${selected.team_size}`, selected.message ?? selected.topic]
+        .filter(Boolean)
+        .join(' · '),
     })
   }
 
@@ -150,7 +162,7 @@ export default function Enquiries() {
       <Panel>
         <Toolbar count={filtered.length} total={rows.length}>
           <Tabs tabs={TABS} counts={counts} value={tab} onChange={setTab} />
-          <SearchInput value={query} onChange={setQuery} placeholder="Search name, email, phone, button" />
+          <SearchInput value={query} onChange={setQuery} placeholder="Search name, firm, email, phone, message" />
         </Toolbar>
 
         <DataTable
@@ -231,17 +243,28 @@ export default function Enquiries() {
                 </a>
               </DetailRow>
               <DetailRow label="Phone" mono>
-                <a className="text-accent hover:underline" href={'tel:' + selected.phone}>
-                  {selected.phone}
-                </a>
-                <a
-                  className="ml-3 text-xs text-ink-3 hover:text-ink"
-                  href={'https://wa.me/' + digitsOf(selected.phone)}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  WhatsApp
-                </a>
+                {selected.phone ? (
+                  <>
+                    <a className="text-accent hover:underline" href={'tel:' + selected.phone}>
+                      {selected.phone}
+                    </a>
+                    <a
+                      className="ml-3 text-xs text-ink-3 hover:text-ink"
+                      href={'https://wa.me/' + digitsOf(selected.phone)}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      WhatsApp
+                    </a>
+                  </>
+                ) : (
+                  <span className="text-ink-3">Not asked on the form · reply by email</span>
+                )}
+              </DetailRow>
+              <DetailRow label="Firm">{selected.company}</DetailRow>
+              <DetailRow label="Team size">{selected.team_size}</DetailRow>
+              <DetailRow label="Biggest headache">
+                {selected.message && <span className="whitespace-pre-line">{selected.message}</span>}
               </DetailRow>
               <DetailRow label="Clicked">{selected.topic}</DetailRow>
               <DetailRow label="On page" mono>
@@ -385,7 +408,7 @@ function confirmFields(companies) {
   return [
     { name: 'full_name', label: 'Contact name', required: true, hint: 'The person, not the firm' },
     { name: 'email', label: 'Email', type: 'email', required: true, span: 1 },
-    { name: 'phone', label: 'Phone / WhatsApp', required: true, span: 1 },
+    { name: 'phone', label: 'Phone / WhatsApp', span: 1 },
     {
       name: 'company_id',
       label: 'Company',

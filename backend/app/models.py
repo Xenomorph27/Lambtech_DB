@@ -214,5 +214,8 @@ enquiries = Table(
         Column("notes", Text),
         Column("contact_id", Uuid),
         Column("handled_at", DateTime(timezone=True)),
+        Column("company", Text),
+        Column("team_size", Text),
+        Column("message", Text),
     ),
 )
