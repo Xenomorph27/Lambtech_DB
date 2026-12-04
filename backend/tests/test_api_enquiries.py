@@ -61,9 +61,9 @@ def test_confirm_twice_is_refused_with_a_readable_message(client, db):
     assert len(client.get("/leads", headers=H).json()) == 1
 
 
-def test_confirm_needs_all_three_details(client, db):
+def test_confirm_needs_a_name_and_an_email(client, db):
     e = make_enquiry(db)
-    for missing in ("full_name", "email", "phone"):
+    for missing in ("full_name", "email"):
         body = {k: v for k, v in CONFIRM.items() if k != missing}
         assert client.post(f"/enquiries/{e['id']}/confirm", json=body, headers=H).status_code == 422
 
@@ -96,3 +96,21 @@ def test_overview_counts_new_enquiries(client, db):
 def test_enquiries_require_login(client):
     assert client.get("/enquiries").status_code == 401
     assert client.post(f"/enquiries/{uuid.uuid4()}/confirm", json=CONFIRM).status_code == 401
+
+
+# --- the new website's form (2026-12): no phone; firm, team size, headache -------
+
+
+def test_an_enquiry_without_a_phone_lists_and_reads(client, db):
+    e = make_enquiry(db, phone=None, company="Sharma & Co.", team_size="6–15", message="Matching takes two days")
+    listed = client.get("/enquiries", headers=H)
+    assert listed.status_code == 200
+    body = client.get(f"/enquiries/{e['id']}", headers=H).json()
+    assert body["phone"] is None
+    assert (body["company"], body["team_size"], body["message"]) == ("Sharma & Co.", "6–15", "Matching takes two days")
+
+
+def test_confirm_without_a_phone(client, db):
+    e = make_enquiry(db, phone=None)
+    response = client.post(f"/enquiries/{e['id']}/confirm", json={"full_name": "Priya Sharma", "email": "priya@sharma.in"}, headers=H)
+    assert response.status_code == 201
